@@ -2494,7 +2494,8 @@ List per-post LinkedIn metrics for an inclusive date range.
 
 Includes posts published natively on LinkedIn as well as posts
 published through MagicPost, provided they have been imported into
-MagicPost analytics. Use YYYY-MM-DD for `date_from` and `date_to`.
+MagicPost analytics. Use YYYY-MM-DD for `date_from` and `date_to` (both
+included; default: the last 30 days).
 
 Results are ordered newest first and paginated. When `has_more` is
 true, call this tool again with `cursor=next_cursor` and the same date
@@ -2527,8 +2528,8 @@ and when no image was stored for the post.
 
 | Input | Type | Default | Description |
 |---|---|---|---|
-| `date_from` | `string` | — | Date From |
-| `date_to` | `string` | — | Date To |
+| `date_from` | `string` | null | Date From |
+| `date_to` | `string` | null | Date To |
 | `limit` | `integer` | `50` | Limit |
 | `cursor` | `string` | null | Cursor |
 | `member_user_id` | `string` | null | Org admins only: act on this member's account (`user_record_id` from list_org_members), as if switched to it in the app. Omit for your own account. |
