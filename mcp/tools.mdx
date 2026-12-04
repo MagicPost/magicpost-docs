@@ -3440,8 +3440,8 @@ Two-step confirmation flow:
 - icp_ids: optional list of ICP ids to score against (from
   `list_icps`). Defaults to all the user's active ICPs.
 - Detection runs in the background: poll `get_detection_status`
-  afterwards. Returns `error_type: 'leads_quota_exhausted'` (402)
-  when no credits remain.
+  afterwards. 402 `error_type`: `leads_quota_exhausted` (no
+  credits), `leads_engager_cap_reached` (monthly cap; `period_end`).
 - Re-detecting an already-processed post is a NO-OP until its
   engagement has grown: the response comes back with `success:
   false` and `queued: 0` (`already_synced` in results[]). Tell the
