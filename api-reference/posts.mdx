@@ -51,7 +51,7 @@ curl "https://api.magicpost.in/api/v1/posts?status=scheduled&limit=10" \
 
 ## GET /api/v1/posts/&lt;post_id&gt;
 
-Fetch one post in full. 404 if not owned by you.
+Fetch one post in full. 404 if not owned by you. 410 `post_deleted` (with `deleted_at`) if it is one of your posts and it was deleted: stop polling it.
 
 ```bash
 curl https://api.magicpost.in/api/v1/posts/uuid \

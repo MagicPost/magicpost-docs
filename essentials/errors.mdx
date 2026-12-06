@@ -35,6 +35,7 @@ Some errors carry extra fields:
 | `missing_data` | 400 | Required input field absent (e.g. `at_iso` for schedule) |
 | `empty_content` | 400 | Post content is empty / whitespace only |
 | `post_not_found` | 404 | Post doesn't exist OR is owned by another user. Both surface as 404 to avoid leaking ownership. |
+| `post_deleted` | 410 | `GET /posts/<post_id>` on one of your own posts that was deleted. The response carries `deleted_at`. The post cannot come back: stop polling it. A deleted post of another account stays a `post_not_found` (404). |
 | `token_expired` | 400 | LinkedIn OAuth token (NOT your MagicPost PAT) expired. `actionable: true` — user must reconnect LinkedIn. |
 | `failed_tag` | 400 | One or more `@mentions` in the post can't be tagged (LinkedIn privacy settings). |
 | `too_late` | 400 | Trying to schedule more than 6 months in the future |
