@@ -19,10 +19,11 @@ Inputs
   document text to use. Max 150000 characters. Required unless
   notebook_idea_id is given.
 - notebook_idea_id: write the post from a notebook idea (idea_id from
-  list_notebook_ideas), like "Use the idea" in the app: its notes, or
-  its title and elements, plus the text of its files (125000 characters
-  in all) become the subject, its post type is used unless `type` is
-  given, and the idea is marked used. Not with `subject`; extra
+  list_notebook_ideas), like "Use the idea" in the app: its title, its
+  notes and the developed elements they do not already contain, plus
+  the text of its files (125000 characters in all) become the subject,
+  its post type is used unless `type` is given, and the idea is marked
+  used. Not with `subject`; extra
   direction goes in `guideline`.
 - type: optional. High-level intent:
     'actionable'    → tips, methods, operational lessons
@@ -287,6 +288,10 @@ Default is 'scheduled' because the most common LLM-driven question is
 posts explicitly, pass the matching status; do NOT rely on the
 default.
 
+When the user has set up the Kanban of their Posts page, each post
+also carries `stage`: `{id, label}`, the Kanban column it sits in
+(e.g. backlog, to_use, in_progress, a custom column, reserve,
+scheduled, published). Without a Kanban, `stage` is absent.
 Each row carries `media_type` (`image`, `video`, `document` or
 `text`) and `thumbnail_url`: the post's first image, the video's
 preview frame or the document's cover, as a URL you can embed. It is
@@ -333,6 +338,8 @@ Besides the raw `post` record, the response carries:
   and `linkedin_body` (LinkedIn's raw response). Check it right after
   a scheduled time to fix and republish without waiting for the email.
 - `scheduled_comments`: the comments armed on the post.
+- `stage`: `{id, label}`, the Kanban column of the post, only when
+  the user has set up the Kanban of their Posts page.
 
 | Input | Type | Default | Description |
 |---|---|---|---|
@@ -381,6 +388,18 @@ holds a mention that will not become a tag, the response carries a
 `mentions` report (`untagged_at_names`, `malformed_urns`,
 `will_not_tag`): fix the text before scheduling.
 
+Kanban of the Posts page (only when the user has set it up), on
+CREATE only:
+- `stage`: the column id where the draft lands, at the top (a stage
+  id as returned in `stage.id` by list_my_posts, or `reserve`; not
+  `scheduled` nor `published`). Unknown column → `unknown_column`
+  (400); no Kanban → `not_configured` (409).
+- `idea_id`: the id of one of the user's Notebook ideas the draft is
+  written from (it then counts as used). Another account's idea →
+  `idea_not_found` (404); an idea already used by a draft →
+  `idea_used` (409).
+Passing either with `post_id` returns `stage_on_create_only` (400).
+
 | Input | Type | Default | Description |
 |---|---|---|---|
 | `content` | `string` | null | Content |
@@ -389,6 +408,8 @@ holds a mention that will not become a tag, the response carries a
 | `poll` | `object` | null | A LinkedIn poll, same limits as the app's poll editor. |
 | `remove_poll` | `boolean` | `false` | Remove Poll |
 | `show_link_preview` | `boolean` | null | Show Link Preview |
+| `stage` | `string` | null | Stage |
+| `idea_id` | `string` | null | Idea Id |
 
 
 ---
@@ -989,7 +1010,8 @@ Each result has `name`, `headline`, `type` (person or company),
 `tagged_before` (the user already tagged this profile: usually the
 right one among homonyms), `can_tag` and `mention`. If several
 results could match and none was tagged before, ask the user which
-one (show the headlines) instead of guessing.
+one (show the headlines) instead of guessing. Confirm a
+`match: "approximate"` result (a close name) before tagging it.
 
 Paste the `mention` value into the post text with create_or_update_post
 (or into a comment). Do not tag a result with `can_tag: false`: write
@@ -1419,7 +1441,8 @@ Three modes, one per call:
   with their `urn` and `in_list_ids` (lists that already hold them).
   Name searches cost nothing; links are limited to 30 per hour
   (shared with search_mentions). If several results could match,
-  ask the user which one (show the headlines).
+  ask the user which one (show the headlines). Confirm a
+  `match: "approximate"` result before adding it.
 - `suggestions`: profile suggestions, one tab of the app at a time:
   `for_you` (people the user interacts with), `prospects` (their
   leads and similar profiles; optional `description` of the target,
@@ -1924,12 +1947,19 @@ upload ticket for "prepare_upload", or `{deleted}`.
 Change the columns of the user's notebook board and the setting
 "new ideas visible to the client" (read with list_notebook_ideas).
 
+Ideas and posts share one list of columns (the Kanban of the Posts
+page): the notebook columns are those with "Ideas" turned on, then
+"used". "backlog" (Draft) and "to_use" (Prioritized) are always there.
+
 Actions
 -------
-- "add": a new column named `label`, placed before "used".
+- "add": a new column named `label`, placed before "used", for ideas
+  only (the user can show it on the posts Kanban in the app).
 - "rename": give column `column_id` the name `label`.
-- "remove": delete column `column_id`; its ideas move to the first
-  column. "backlog" and "used" cannot be removed. Confirm first.
+- "remove": take column `column_id` out of the notebook; its ideas
+  show in "backlog". A column also used by posts stays on the posts
+  Kanban. "backlog", "to_use" and "used" cannot be removed. Confirm
+  first.
 - "reorder": `column_ids` = every column id in the new order ("used"
   always stays last).
 - "set_default_client_visible": `enabled` = whether new ideas written
@@ -3571,7 +3601,8 @@ Views, one per call:
 - `search`: `query` (a name, 2 to 80 characters) finds companies
   where the user's leads work and people (their leads, then
   LinkedIn). Each result says `already_excluded` (in the target
-  list) and `excluded_in`. To exclude a result, call
+  list) and `excluded_in`. Confirm a `match: "approximate"`
+  person before excluding it. To exclude a result, call
   manage_lead_exclusions(action="add", text=its profile_url or
   page_url). `list_name` picks the target list.
 - `suggestions`: the app's suggestions to exclude the user's own
