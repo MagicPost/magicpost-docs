@@ -2784,7 +2784,8 @@ Filters
 - creator_name: partial match on poster's display name.
   ⚠️ ILIKE scan: slower than `poster_urn`. Prefer `poster_urn` when
   you already have it (e.g. from a previous result).
-- poster_urn: exact LinkedIn URN: indexed, fast.
+- poster_urn: exact LinkedIn URN, fast. Lists that creator's
+  history: no default floor. Combinable with `query`.
 - languages: e.g. ["French", "English"]. Use the pycountry English
   name (not ISO codes, not native names).
 - formats: subset of \{text, image, video, carousel, article\}.
@@ -2793,16 +2794,20 @@ Filters
 - days_range: shortcut "posts from the last N days". Ignored when
   `date_from`/`date_to` are set.
 - date_from / date_to: ISO date strings (YYYY-MM-DD). Inclusive.
-- min_likes / max_likes / min_words / max_words: numeric bounds.
-  Default minimums (20 likes, 80 words, 5 comments) are applied by
-  the backend to keep the catalogue noise-free even when filters
-  are sparse.
+- min_/max_ likes, words, comments, reposts, followers (author):
+  bounds. Defaults without poster_urn: 20 to 90,000 likes, 80 to
+  420 words, 5+ comments.
+- min_multiple: times the post beat its author's usual (likes +
+  comments / median of their last 30 posts). Only posts at 2x+
+  from creators with 10+ posts and a median of 25+ have one.
 
 Sorting
 -------
 - 'recent'       → posted_at DESC
 - 'top_likes'    → num_likes DESC (default, best for inspiration)
 - 'top_comments' → num_comments DESC (proxy for discussion-driving)
+- 'top_reposts'  → num_reposts DESC
+- 'top_multiple' → outlier_multiple DESC
 
 Pagination
 ----------
@@ -2817,7 +2822,8 @@ Returns
 Each post has: id, text (full), theme, type, format, language,
 posted_at (ISO), num_likes, num_comments, num_reposts, words,
 poster_name, poster_urn, poster_headline, profile_followers_count,
-post_url, image_url, video_url, document_cover_urls.
+outlier_multiple, author_median_engagement (absent without a
+multiple), post_url, image_url, video_url, document_cover_urls.
 
 Common workflows
 ----------------
@@ -2827,6 +2833,8 @@ Common workflows
   formats=['carousel'], sort_by='recent'.
 - "Inspiration close to what I'm writing": pass the user's draft
   theme as `query`, leave other filters open.
+- "Beat their usual, accounts my size": max_followers=\<size>,
+  sort_by='top_multiple'.
 
 | Input | Type | Default | Description |
 |---|---|---|---|
@@ -2843,6 +2851,13 @@ Common workflows
 | `max_likes` | `integer` | null | Max Likes |
 | `min_words` | `integer` | null | Min Words |
 | `max_words` | `integer` | null | Max Words |
+| `min_comments` | `integer` | null | Min Comments |
+| `max_comments` | `integer` | null | Max Comments |
+| `min_reposts` | `integer` | null | Min Reposts |
+| `max_reposts` | `integer` | null | Max Reposts |
+| `min_followers` | `integer` | null | Min Followers |
+| `max_followers` | `integer` | null | Max Followers |
+| `min_multiple` | `number` | null | Min Multiple |
 | `sort_by` | `string` | `'top_likes'` | Sort By |
 | `page` | `integer` | `1` | Page |
 | `limit` | `integer` | `10` | Limit |
